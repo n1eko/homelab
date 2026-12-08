@@ -12,7 +12,7 @@ services:
     privileged: true
     network_mode: host
   mosquitto:
-    image: eclipse-mosquitto:2.1.2-alpine
+    image: eclipse-mosquitto:2.1.4-alpine
     container_name: mosquitto
     environment:
       - TZ=Europe/Madrid
