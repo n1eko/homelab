@@ -13,7 +13,7 @@
   <a href="https://github.com/n1eko/homelab/actions/workflows/gitleaks.yml"><img src="https://img.shields.io/github/actions/workflow/status/n1eko/homelab/gitleaks.yml?branch=main&style=flat-square&label=gitleaks" alt="gitleaks"></a>
 </p>
 
-Docker Compose stacks for my homelab and two Oracle Cloud servers, deployed by
+Docker Compose stacks across my homelab, two Oracle Cloud servers and a VPS, deployed by
 [Komodo](https://komo.do) from this repo. See [CONTRIBUTING.md](CONTRIBUTING.md) for the layout,
 secrets and conventions.
 
@@ -29,4 +29,4 @@ secrets and conventions.
 | 🧪 **Projects** | schassis (API + scraper) · Kafka · MongoDB · Budget Tracker |
 | 🎮 **Games** | Project Zomboid · Assetto Corsa |
 
-<sub>3 servers · 23 stacks · 55 containers</sub>
+<sub>4 servers · 23 stacks · 55 containers</sub>

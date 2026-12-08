@@ -1,9 +1,11 @@
 services:
   licenses-api:
-    image: registry.n1eko.com/licenses-api:1.0.1
+    image: licenses-api:latest
+    pull_policy: never
     container_name: licenses-api
     ports:
-      - "8000:8000"
+      - "100.64.218.30:8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
+      - OMP_NUM_THREADS=2
     restart: unless-stopped

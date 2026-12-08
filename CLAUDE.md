@@ -1,13 +1,14 @@
 # CLAUDE.md
 
-Homelab infrastructure: Docker Compose stacks across three servers, deployed by Komodo from this
+Homelab infrastructure: Docker Compose stacks across four servers, deployed by Komodo from this
 repo (`komodo/main.toml` is the active resource sync).
 
 | Server | Role | Tailscale address |
 |--------|------|-------------------|
 | homelab | Primary, runs Komodo core | `100.82.54.76` |
 | oracle-1 | Oracle Cloud VM, public ingress | `100.114.66.100` (private `10.0.0.16`) |
-| oracle-2 | Oracle Cloud VM | `100.106.222.107` |
+| oracle-2 | Oracle Cloud VM, T3 Code base (assetto on-demand) | `100.106.222.107` |
+| claudia | VPS, licenses-api | `100.64.218.30` |
 
 ## This repo is PUBLIC
 

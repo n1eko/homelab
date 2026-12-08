@@ -49,7 +49,7 @@ classifieds:
   ingestion:
     seen-refresh: 6h
 inference:
-  host: 100.106.222.107
+  host: 100.64.218.30
   port: '8000'
 management:
   server:

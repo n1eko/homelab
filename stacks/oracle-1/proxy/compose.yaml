@@ -5,7 +5,7 @@ services:
     container_name: koblas
     restart: unless-stopped
     ports:
-      - "100.106.222.107:1080:1080"
+      - "100.114.66.100:1080:1080"
     environment:
       RUST_LOG: info
       KOBLAS_LIMIT: 256

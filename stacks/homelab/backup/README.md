@@ -7,8 +7,7 @@ which Kopia snapshots at 02:30 UTC (see `../kopia`).
 |------|--------|
 | `homelab/schassis.sql` | schassis Postgres (`pg_dumpall`) |
 | `homelab/komodo-mongo.archive` | Komodo's MongoDB: resources, users and every secret variable |
-| `oracle-1/dumps.tar` | Vaultwarden (SQLite + files) and schassis MongoDB, via `remote/oracle-1-dump.sh` |
-| `oracle-2/dumps.tar` | Budget Tracker Postgres, via `remote/oracle-2-dump.sh` |
+| `oracle-1/dumps.tar` | Vaultwarden (SQLite + files), schassis MongoDB and Budget Tracker Postgres, via `remote/oracle-1-dump.sh` |
 
 The remote scripts are installed on each Oracle host as `/usr/local/bin/backup-dump`, the forced
 command of the backup SSH key (`/mnt/docker/backup/ssh` on homelab).

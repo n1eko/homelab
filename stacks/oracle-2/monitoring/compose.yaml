@@ -11,23 +11,4 @@ services:
     restart: unless-stopped
     volumes:
       - '/:/host:ro,rslave'
-      -  /mnt/docker/node_exporter/web.yml:/etc/prometheus/web.yml
-  sql_exporter:
-    image: ghcr.io/justwatchcom/sql_exporter:v0.9
-    container_name: sql_exporter
-    restart: unless-stopped
-    volumes:
-      - "/mnt/docker/sqlexporter/config.yml:/config/config.yml"
-    environment:
-      - CONFIG=/config/config.yml
-    ports:
-      - 9237:9237
-  pdc-agent:
-    image: grafana/pdc-agent:0.0.68
-    container_name: pdc-agent
-    restart: unless-stopped
-    command: -token ${GRAFANA_PDC_TOKEN} -cluster prod-eu-west-2 -gcloud-hosted-grafana-id 781424
-volumes:
-  netdataconfig:
-  netdatalib:
-  netdatacache:
+      - /mnt/docker/node_exporter/web.yml:/etc/prometheus/web.yml

@@ -23,6 +23,14 @@ enabled = true
 
 ##
 
+[[server]]
+name = "claudia"
+[server.config]
+address = "https://100.64.218.30:8120"
+enabled = true
+
+##
+
 [[stack]]
 name = "assetto"
 [stack.config]
@@ -49,14 +57,14 @@ config_files = [
 [[stack]]
 name = "budget"
 [stack.config]
-server = "oracle-2"
+server = "oracle-1"
 git_account = "n1eko"
 repo = "n1eko/homelab"
-run_directory = "stacks/oracle-2/budget"
+run_directory = "stacks/oracle-1/budget"
 environment = """
 NODE_ENV=production
-BETTER_AUTH_URL=https://oracle2.tail21300.ts.net
-AUTH_ORIGIN=https://oracle2.tail21300.ts.net
+BETTER_AUTH_URL=https://oracle1.tail21300.ts.net
+AUTH_ORIGIN=https://oracle1.tail21300.ts.net
 APPLICATION_JWT_SECRET=[[BUDGET_JWT_SECRET]]
 APP_SESSION_ID_SECRET=[[BUDGET_SESSION_ID_SECRET]]
 BETTER_AUTH_SECRET=[[BUDGET_BETTER_AUTH_SECRET]]
@@ -67,7 +75,7 @@ APPLICATION_DB_PASSWORD=[[BUDGET_DB_PASSWORD]]
 APPLICATION_DB_DATABASE=budget_tracker
 APPLICATION_DB_DIALECT=postgres
 APPLICATION_REDIS_HOST=redis
-APPLICATION_HOST=100.106.222.107
+APPLICATION_HOST=100.114.66.100
 APPLICATION_PORT=27381
 HTTP_PORT=27380
 POLYGON_API_KEY=[[BUDGET_POLYGON_API_KEY]]
@@ -174,10 +182,11 @@ KOPIA_REPOSITORY_PASSWORD=[[KOPIA_REPOSITORY_PASSWORD]]
 [[stack]]
 name = "licences-api"
 [stack.config]
-server = "oracle-2"
+server = "claudia"
+auto_pull = false
 git_account = "n1eko"
 repo = "n1eko/homelab"
-run_directory = "stacks/oracle-2/licenses-api"
+run_directory = "stacks/claudia/licenses-api"
 
 ##
 
@@ -233,6 +242,7 @@ run_directory = "stacks/oracle-1/monitoring"
 environment = """
 SCHASSIS_POSTGRES_PASSWORD=[[SCHASSIS_POSTGRES_PASSWORD]]
 QBITTORRENT_API_KEY=[[QBITTORRENT_API_KEY]]
+GRAFANA_PDC_TOKEN=[[GRAFANA_PDC_TOKEN]]
 """
 
 ##
@@ -246,9 +256,6 @@ auto_update = true
 git_account = "n1eko"
 repo = "n1eko/homelab"
 run_directory = "stacks/oracle-2/monitoring"
-environment = """
-GRAFANA_PDC_TOKEN=[[GRAFANA_PDC_TOKEN]]
-"""
 
 ##
 
@@ -273,11 +280,11 @@ DB_PASSWORD=[[IMMICH_DB_PASSWORD]]
 [[stack]]
 name = "proxy"
 [stack.config]
-server = "oracle-2"
+server = "oracle-1"
 auto_pull = false
 git_account = "n1eko"
 repo = "n1eko/homelab"
-run_directory = "stacks/oracle-2/proxy"
+run_directory = "stacks/oracle-1/proxy"
 
 ##
 
@@ -383,7 +390,7 @@ RCONPASSWORD=[[ZOMBOID_RCON_PASSWORD]]
 [[build]]
 name = "budgetback"
 [build.config]
-builder = "oracle-2"
+builder = "oracle-1"
 image_name = "budget-backend"
 git_account = "n1eko"
 repo = "letehaha/budget-tracker"
@@ -394,7 +401,7 @@ dockerfile_path = "self-hosting/backend/Dockerfile"
 [[build]]
 name = "budgetcurrency"
 [build.config]
-builder = "oracle-2"
+builder = "oracle-1"
 image_name = "budget-currency"
 git_account = "n1eko"
 repo = "letehaha/currency-rates"
@@ -404,7 +411,7 @@ repo = "letehaha/currency-rates"
 [[build]]
 name = "budgetfront"
 [build.config]
-builder = "oracle-2"
+builder = "oracle-1"
 image_name = "budget-frontend"
 git_account = "n1eko"
 repo = "letehaha/budget-tracker"
@@ -421,9 +428,24 @@ build_args = """
 ##
 
 [[build]]
+name = "licenses-api"
+[build.config]
+builder = "claudia"
+image_name = "licenses-api"
+git_account = "n1eko"
+repo = "n1eko/licenses-api"
+branch = "master"
+pre_build.command = """
+  sed -i 's|RUN python3 api/download_models.py|RUN set -e; python3 -m pip install "setuptools>=77.0.3,<81"; python3 api/download_models.py|g' Dockerfile
+"""
+pre_build.shell_mode = false
+
+##
+
+[[build]]
 name = "proxy"
 [build.config]
-builder = "oracle-2"
+builder = "oracle-1"
 git_account = "n1eko"
 repo = "ynuwenhof/koblas"
 image_registry = [{  }]
@@ -466,11 +488,11 @@ executions = [
 ]
 
 [[procedure.config.stage]]
-name = "Prune oracle-2"
+name = "Prune oracle-1"
 enabled = true
 executions = [
-  { execution.type = "PruneImages", execution.params.server = "oracle-2", enabled = true },
-  { execution.type = "PruneBuildx", execution.params.server = "oracle-2", enabled = true }
+  { execution.type = "PruneImages", execution.params.server = "oracle-1", enabled = true },
+  { execution.type = "PruneBuildx", execution.params.server = "oracle-1", enabled = true }
 ]
 
 ##
@@ -506,10 +528,18 @@ params.servers = ["homelab"]
 ##
 
 [[builder]]
-name = "oracle-2"
+name = "oracle-1"
 [builder.config]
 type = "Server"
-params.servers = ["oracle-2"]
+params.servers = ["oracle-1"]
+
+##
+
+[[builder]]
+name = "claudia"
+[builder.config]
+type = "Server"
+params.servers = ["claudia"]
 
 ##
 

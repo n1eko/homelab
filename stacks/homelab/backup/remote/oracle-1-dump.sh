@@ -14,4 +14,6 @@ sudo docker run --rm -v /mnt/docker/vaultwarden/vw-data:/data -v "$t":/out alpin
 
 sudo docker exec schassis-mongodb sh -c 'mongodump --archive --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin' > "$t/schassis-mongo.archive"
 
+sudo docker exec budget-db-1 sh -c 'pg_dumpall -U "$POSTGRES_USER"' > "$t/budget.sql"
+
 sudo tar -C "$t" -cf - .

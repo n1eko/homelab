@@ -56,3 +56,16 @@ services:
     command: ["--kafka.server=100.114.66.100:9092"]
     ports:
       - 9308:9308
+  sql_exporter:
+    image: ghcr.io/justwatchcom/sql_exporter:v0.9
+    container_name: sql_exporter
+    restart: unless-stopped
+    volumes:
+      - "/mnt/docker/sqlexporter/config.yml:/config/config.yml"
+    environment:
+      - CONFIG=/config/config.yml
+  pdc-agent:
+    image: grafana/pdc-agent:0.0.68
+    container_name: pdc-agent
+    restart: unless-stopped
+    command: -token ${GRAFANA_PDC_TOKEN} -cluster prod-eu-west-2 -gcloud-hosted-grafana-id 781424

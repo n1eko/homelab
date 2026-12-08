@@ -3,7 +3,8 @@ services:
     build: /home/ubuntu/assetto
     image: assetto-assetto-multiserver
     pull_policy: build
-    restart: always
+    restart: unless-stopped
+    oom_score_adj: -300
     stop_signal: SIGINT
     entrypoint: ./assetto-multiserver-manager
     ports:
