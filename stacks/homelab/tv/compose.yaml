@@ -94,7 +94,7 @@ services:
       - media-network
 
   bazarr:
-    image: ghcr.io/linuxserver/bazarr:v1.6.2-ls375
+    image: ghcr.io/linuxserver/bazarr:v1.6.2-ls376
     container_name: bazarr
     environment:
       - PUID=1000
