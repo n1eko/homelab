@@ -40,7 +40,7 @@ services:
           memory: 1G
           cpus: "1"
     volumes:
-      - ./config/classifieds-api-v2.yml:/config/application.yml:ro
+      - ./config/classifieds-api-v2.yml:/app/config/application.yml:ro
 
   scheduler:
     image: mcuadros/ofelia:0.3.23
