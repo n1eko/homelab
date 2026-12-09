@@ -111,7 +111,7 @@ services:
       - media-network
 
   prowlarr:
-    image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls171
+    image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls172
     container_name: prowlarr
     environment:
       - PUID=1000
