@@ -11,6 +11,10 @@ services:
     restart: unless-stopped
     privileged: true
     network_mode: host
+    deploy:
+      resources:
+        limits:
+          memory: 2G
   mosquitto:
     image: eclipse-mosquitto:2.1.4-alpine
     container_name: mosquitto
