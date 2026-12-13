@@ -368,7 +368,8 @@ FORCEUPDATE=True
 LANG=en_EN.UTF-8
 NOSTEAM=False
 DEBUG=False
-MEMORY=6144m
+MIN_MEMORY=1024m
+MAX_MEMORY=6144m
 SERVERNAME=servertest1
 DISPLAYNAME=MyZomboidServer
 PUBLIC=False
@@ -493,6 +494,14 @@ enabled = true
 executions = [
   { execution.type = "PruneImages", execution.params.server = "oracle-1", enabled = true },
   { execution.type = "PruneBuildx", execution.params.server = "oracle-1", enabled = true }
+]
+
+[[procedure.config.stage]]
+name = "Prune homelab"
+enabled = true
+executions = [
+  { execution.type = "PruneImages", execution.params.server = "homelab", enabled = true },
+  { execution.type = "PruneBuildx", execution.params.server = "homelab", enabled = true }
 ]
 
 ##

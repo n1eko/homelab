@@ -10,5 +10,6 @@ services:
           memory: 32M
     environment:
       IP4_PROVIDER: ipify
+      IP6_PROVIDER: none
     volumes:
       - /mnt/docker/ddns/config.json:/config.json:ro

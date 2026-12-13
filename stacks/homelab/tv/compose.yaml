@@ -104,6 +104,7 @@ services:
       - /home/n1eko/media-server/provision/bazarr:/config
       - /home/n1eko/media-server/content:/data
       - /mnt/tank/media:/datatank
+      - /mnt/tank:/tank
     ports:
       - "6767:6767"
     restart: unless-stopped
