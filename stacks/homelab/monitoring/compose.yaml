@@ -19,7 +19,7 @@ services:
     privileged: true
     user: root
     command:
-      - --smartctl.device-exclude=^/dev/sdc
+      - --smartctl.device-exclude=^sdc$
     ports:
       - "9633:9633"
     restart: unless-stopped
