@@ -40,6 +40,8 @@ services:
       - PZMONITOR_PLAYERS_DB=/data/servertest1.db
   tapo-P110-exporter:
     image: povilasid/p110-exporter:latest@sha256:2a6e033e0b75a99070c4691bc62c72da44411f0be058db39de11983bf6113ee3
+    profiles:
+      - disabled
     volumes:
        - /mnt/docker/prometheus-exporters/tapo.yaml:/app/tapo.yaml:ro
     ports:
