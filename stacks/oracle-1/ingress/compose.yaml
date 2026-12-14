@@ -12,3 +12,7 @@ services:
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
       - ./dynamic:/etc/traefik/dynamic:ro
       - /mnt/docker/traefik/acme:/acme
+    deploy:
+      resources:
+        limits:
+          memory: 512M

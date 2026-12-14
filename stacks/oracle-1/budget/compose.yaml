@@ -28,6 +28,10 @@ services:
       retries: 3
       start_period: 60s
     logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 1G
 
   frontend:
     image: budget-frontend:latest
@@ -54,6 +58,10 @@ services:
       CSP_EXTRA_FORM_ACTION: ${CSP_EXTRA_FORM_ACTION:-}
       CSP_EXTRA_ANALYTICS: ${CSP_EXTRA_ANALYTICS:-}
     logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
   db:
     image: postgres:16
@@ -69,6 +77,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
   redis:
     image: redis:7
@@ -80,6 +92,10 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
   currency-rates-api:
     image: budget-currency:latest
@@ -103,6 +119,10 @@ services:
       retries: 3
       start_period: 30s
     logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
 networks:
   budget-tracker:

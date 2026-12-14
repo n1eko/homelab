@@ -11,3 +11,7 @@ services:
       KOBLAS_LIMIT: 256
       KOBLAS_NO_AUTHENTICATION: true
       KOBLAS_ANONYMIZATION: true
+    deploy:
+      resources:
+        limits:
+          memory: 256M

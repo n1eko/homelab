@@ -97,7 +97,7 @@ http:
     vault:
       loadBalancer:
         servers:
-          - url: "http://10.0.0.16:8095"
+          - url: "http://100.114.66.100:8095"
     home:
       loadBalancer:
         servers:
@@ -109,7 +109,7 @@ http:
     monitoring:
       loadBalancer:
         servers:
-          - url: "http://10.0.0.16:9090"
+          - url: "http://100.114.66.100:9090"
     photos:
       loadBalancer:
         servers:

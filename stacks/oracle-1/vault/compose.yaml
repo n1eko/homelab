@@ -6,6 +6,10 @@ services:
     env_file:
       - .env
     ports:
-      - "10.0.0.16:8095:80"
+      - "100.114.66.100:8095:80"
     volumes:
       - /mnt/docker/vaultwarden/vw-data/:/data/
+    deploy:
+      resources:
+        limits:
+          memory: 512M
