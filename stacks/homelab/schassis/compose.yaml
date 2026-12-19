@@ -70,5 +70,5 @@ services:
       ofelia.job-run.wallapop-scrapper.image: "localhost:32080/wallapop-scrapper-v2:latest"
       ofelia.job-run.wallapop-scrapper.pull: "true"
       ofelia.job-run.wallapop-scrapper.network: "schassis_default"
-      ofelia.job-run.wallapop-scrapper.volume: "/etc/komodo/stacks/schassis/stacks/homelab/schassis/config/wallapop-scrapper.yml:/config/application.yml:ro"
+      ofelia.job-run.wallapop-scrapper.volume: '["/etc/komodo/stacks/schassis/stacks/homelab/schassis/config/wallapop-scrapper.yml:/config/application.yml:ro", "/var/lib/wallapop-metrics:/tmp/wallapop-metrics:rw"]'
       ofelia.job-run.wallapop-scrapper.environment: "SCHASSIS_POSTGRES_PASSWORD=${SCHASSIS_POSTGRES_PASSWORD}"

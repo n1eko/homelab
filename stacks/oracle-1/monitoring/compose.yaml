@@ -27,6 +27,7 @@ services:
       - "100.114.66.100:9090:9090"
     volumes:
       - /mnt/docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - /mnt/docker/prometheus/rules:/etc/prometheus/rules:ro
       - /mnt/docker/prometheus/prometheus-data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'

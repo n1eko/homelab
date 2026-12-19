@@ -12,6 +12,7 @@ services:
     command:
       - '--path.procfs=/host/proc'
       - '--path.rootfs=/rootfs'
+      - '--collector.textfile.directory=/rootfs/var/lib/wallapop-metrics'
       - '--path.sysfs=/host/sys'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
   smartctl-exporter:
