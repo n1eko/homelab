@@ -41,6 +41,9 @@ amazon:
     access-key: ${SCHASSIS_R2_ACCESS_KEY}
     secret-key: ${SCHASSIS_R2_SECRET_KEY}
     base-url: https://s3-schassis.n1eko.com/images/
+    proxy:
+      host: 100.114.66.100
+      port: 1080
 similarity:
   backfill:
     enabled: 'false'
