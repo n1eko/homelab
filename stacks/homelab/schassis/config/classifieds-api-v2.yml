@@ -53,7 +53,7 @@ classifieds:
     seen-refresh: 6h
   moderation:
     enabled: true
-    enforce: false
+    enforce: true
     apply-normalization: true
     base-url: https://api.cloudflare.com/client/v4/accounts/6352bb5d001d74f7293586c325098682/ai/v1
     api-key: ${CLOUDFLARE_AI_TOKEN}
