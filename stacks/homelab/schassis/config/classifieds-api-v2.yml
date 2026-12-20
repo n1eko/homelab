@@ -56,8 +56,10 @@ classifieds:
     enforce: false
     base-url: https://api.cloudflare.com/client/v4/accounts/6352bb5d001d74f7293586c325098682/ai/v1
     api-key: ${CLOUDFLARE_AI_TOKEN}
-    model: '@cf/mistralai/mistral-small-3.1-24b-instruct'
+    model: '@cf/google/gemma-4-26b-a4b-it'
     max-description-chars: 2000
+    disable-thinking: true
+    max-tokens: 250
     connect-timeout: 5s
     read-timeout: 15s
 inference:
