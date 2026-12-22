@@ -35,7 +35,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 4G
+          memory: 6G
     env_file:
       - .env
     restart: always
