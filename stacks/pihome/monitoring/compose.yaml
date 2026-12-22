@@ -1,0 +1,43 @@
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+      - pihome-metrics:/metrics:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--web.listen-address=100.92.143.22:9100'
+      - '--collector.textfile.directory=/metrics'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+  pihome-metrics:
+    image: python:3.12-alpine
+    container_name: pihome-metrics
+    restart: unless-stopped
+    network_mode: host
+    devices:
+      - /dev/vcio:/dev/vcio
+    volumes:
+      - ./collector.py:/app/collector.py:ro
+      - pihome-metrics:/metrics
+    command:
+      - python3
+      - /app/collector.py
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+volumes:
+  pihome-metrics:

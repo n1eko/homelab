@@ -93,3 +93,24 @@ groups:
           severity: warning
         annotations:
           summary: 'Container {{ $labels.name }} on {{ $labels.host }} is using over 90% of its memory limit.'
+      - alert: RpiUndervoltage
+        expr: rpi_undervoltage_now == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Raspberry Pi pihome reports active under-voltage.'
+      - alert: RpiHighTemp
+        expr: node_hwmon_temp_celsius{job="pihome"} > 75
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Raspberry Pi pihome SoC temperature is above 75 C.'
+      - alert: Go2RtcDown
+        expr: go2rtc_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'go2rtc API on Raspberry Pi pihome is down.'

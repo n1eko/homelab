@@ -31,6 +31,14 @@ enabled = true
 
 ##
 
+[[server]]
+name = "pihome"
+[server.config]
+address = "https://100.92.143.22:8120"
+enabled = true
+
+##
+
 [[stack]]
 name = "assetto"
 [stack.config]
@@ -275,6 +283,21 @@ auto_update = true
 git_account = "n1eko"
 repo = "n1eko/homelab"
 run_directory = "stacks/oracle-2/monitoring"
+
+##
+
+[[stack]]
+name = "monitoring_pihome"
+[stack.config]
+server = "pihome"
+poll_for_updates = true
+auto_update = true
+git_account = "n1eko"
+repo = "n1eko/homelab"
+run_directory = "stacks/pihome/monitoring"
+config_files = [
+  { path = "collector.py", services = ["pihome-metrics"], requires = "Restart" },
+]
 
 ##
 

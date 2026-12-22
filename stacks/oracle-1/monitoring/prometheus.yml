@@ -42,6 +42,11 @@ scrape_configs:
     static_configs:
       - targets: ["100.64.218.30:9100"]
 
+  - job_name: pihome
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["100.92.143.22:9100"]
+
   - job_name: smartctl
     scrape_interval: 10s
     static_configs:
@@ -117,6 +122,7 @@ scrape_configs:
           - http://100.82.54.76:9696/ping
           - http://100.82.54.76:7575
           - http://100.82.54.76:31202/actuator/health
+          - http://100.92.143.22:1984/api
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
