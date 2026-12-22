@@ -1,0 +1,39 @@
+groups:
+  - name: wallapop
+    interval: 1m
+    rules:
+      - alert: WallapopBlocked
+        expr: wallapop_http_requests{code=~"403|429"} > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Wallapop stopped the batch (HTTP {{ $labels.code }}). Do not retry automatically.'
+      - alert: WallapopBatchFailed
+        expr: (wallapop_success == 0) unless ignoring(code) (wallapop_http_requests{code=~"403|429"} > 0)
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Wallapop batch failed. Inspect the scraper logs.'
+      - alert: WallapopMissingRun
+        expr: (time() - wallapop_finished_seconds > 50400) or absent(wallapop_finished_seconds)
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'No Wallapop batch snapshot in the last 14h (schedule: 09:00, 15:00, 21:00 Europe/Madrid). Check Ofelia and the textfile collector.'
+      - alert: WallapopVolumeDrop
+        expr: |
+          (
+            (wallapop_results < 0.5 * (wallapop_results offset 2h))
+            or (wallapop_accepted < 0.5 * (wallapop_accepted offset 2h))
+          )
+          and (wallapop_success == 1) and (wallapop_success offset 2h == 1)
+          and (wallapop_searches == wallapop_searches offset 2h)
+          and (time() - wallapop_finished_seconds < 5400)
+          and (wallapop_finished_seconds - wallapop_finished_seconds offset 2h > 7200)
+          and (wallapop_finished_seconds - wallapop_finished_seconds offset 2h < 14400)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Wallapop returned or accepted less than half the previous volume.'

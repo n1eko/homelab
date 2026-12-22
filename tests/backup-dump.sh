@@ -30,22 +30,30 @@ check() {
   scenario=$1
   mkdir "$scenario"
   cd "$scenario"
-  mkdir -p backups/homelab
+  mkdir -p backups/homelab metrics
   sql=./backups/homelab/schassis.sql
   if [ "$scenario" = directory ]; then
     mkdir "$sql"
   else
     echo previous > "$sql"
   fi
+  cat > metrics/backup.prom <<'PROM'
+backup_dump_last_success_timestamp_seconds{target="schassis_pg"} 1700000000
+PROM
   result=0
-  (set +e; . ../dump.sh) > log || result=$?
+  (set +e; BACKUP_METRICS_DIR=./metrics . ../dump.sh) > log || result=$?
 
   if [ "$scenario" = success ]; then
     [ "$result" = 0 ] && grep -qF " ok   $sql (" log &&
-      [ "$(cat "$sql")" = schassis-db ] || return 1
+      [ "$(cat "$sql")" = schassis-db ] &&
+      grep -qxF 'backup_dump_success{target="schassis_pg"} 1' metrics/backup.prom &&
+      ! grep -qxF 'backup_dump_last_success_timestamp_seconds{target="schassis_pg"} 1700000000' metrics/backup.prom &&
+      awk '$1 == "backup_dump_size_bytes{target=\"schassis_pg\"}" { ok = ($2 > 0) } END { exit !ok }' metrics/backup.prom || return 1
   else
     [ "$result" = 1 ] && grep -qF " FAIL $sql" log &&
-      ! grep -qF " ok   $sql " log || return 1
+      ! grep -qF " ok   $sql " log &&
+      grep -qxF 'backup_dump_success{target="schassis_pg"} 0' metrics/backup.prom &&
+      grep -qxF 'backup_dump_last_success_timestamp_seconds{target="schassis_pg"} 1700000000' metrics/backup.prom || return 1
     if [ "$scenario" = directory ]; then
       [ -d "$sql" ] && [ ! -e "$sql/schassis.sql.tmp" ] || return 1
     else
@@ -53,8 +61,11 @@ check() {
     fi
   fi
   [ ! -e "$sql.tmp" ] &&
+    [ ! -e metrics/backup.prom.tmp ] &&
     [ "$(cat backups/homelab/komodo-mongo.archive)" = komodo-mongo-1 ] &&
-    [ "$(cat backups/oracle-1/dumps.tar)" = remote ]
+    [ "$(cat backups/oracle-1/dumps.tar)" = remote ] &&
+    grep -qxF 'backup_dump_success{target="komodo_mongo"} 1' metrics/backup.prom &&
+    grep -qxF 'backup_dump_success{target="oracle1_tar"} 1' metrics/backup.prom
 }
 
 failed=0

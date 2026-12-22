@@ -1,0 +1,95 @@
+groups:
+  - name: homelab
+    interval: 1m
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Prometheus target {{ $labels.job }} ({{ $labels.instance }}) is down.'
+      - alert: EndpointDown
+        expr: probe_success{group!="on_demand"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Blackbox probe failed for {{ $labels.instance }}.'
+      - alert: TlsCertExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 14
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: 'TLS certificate for {{ $labels.instance }} expires in less than 14 days.'
+      - alert: ZfsPoolDegraded
+        expr: zfs_pool_health != 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'ZFS pool {{ $labels.pool }} is not ONLINE (state={{ $value }}).'
+      - alert: SmartStatusFailed
+        expr: smartctl_device_smart_status == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'SMART health check failed for {{ $labels.device }}.'
+      - alert: UpsUtilityFail
+        expr: gcups_utility_fail == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'UPS reports utility power failure.'
+      - alert: UpsBatteryLow
+        expr: gcups_battery_low == 1 or gcups_battery_level_ratio < 0.3
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'UPS battery is low.'
+      - alert: BackupDumpFailed
+        expr: backup_dump_success == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Nightly backup dump {{ $labels.target }} failed.'
+      - alert: BackupDumpStale
+        expr: time() - backup_dump_last_success_timestamp_seconds > 93600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Backup dump {{ $labels.target }} has not succeeded in over 26h.'
+      - alert: KopiaSnapshotStale
+        expr: time() - kopia_snapshot_last_end_timestamp_seconds{source=~"/sources/backups|/sources/docker|/data/immich"} > 93600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Kopia snapshot for {{ $labels.source }} is older than 26h.'
+      - alert: KopiaSnapshotErrors
+        expr: kopia_snapshot_error_count{source=~"/sources/backups|/sources/docker|/data/immich"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Latest Kopia snapshot for {{ $labels.source }} reported errors.'
+      - alert: FilesystemAlmostFull
+        expr: 100 * (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs|vfat"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs|vfat"})) > 85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Filesystem {{ $labels.mountpoint }} on {{ $labels.job }} is over 85% full.'
+      - alert: ContainerMemoryNearLimit
+        expr: container_memory_working_set_bytes{name!=""} / container_spec_memory_limit_bytes{name!=""} > 0.9 and container_spec_memory_limit_bytes{name!=""} > 0 and container_spec_memory_limit_bytes{name!=""} < 1e14
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Container {{ $labels.name }} on {{ $labels.host }} is using over 90% of its memory limit.'

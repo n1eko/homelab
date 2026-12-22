@@ -1,0 +1,26 @@
+modules:
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200, 301, 302, 307]
+      follow_redirects: false
+  http_auth:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200, 401, 403]
+      follow_redirects: false
+  http_radarr:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200]
+      headers:
+        Host: localhost
+  tcp_connect:
+    prober: tcp
+    timeout: 5s

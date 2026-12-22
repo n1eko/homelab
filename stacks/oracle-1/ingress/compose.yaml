@@ -6,6 +6,7 @@ services:
     ports:
       - "10.0.0.16:80:80"
       - "10.0.0.16:443:443"
+      - "100.114.66.100:8082:8082"
     environment:
       BASIC_AUTH_USERS: ${INGRESS_BASIC_AUTH_USERS}
     volumes:

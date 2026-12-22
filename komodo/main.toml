@@ -50,6 +50,7 @@ repo = "n1eko/homelab"
 run_directory = "stacks/homelab/backup"
 config_files = [
   { path = "dump.sh", services = ["backup"], requires = "Restart" },
+  { path = "kopia-metrics.sh", services = ["backup"], requires = "Restart" },
 ]
 
 ##
@@ -231,6 +232,18 @@ TAPO_PASSWORD=[[TAPO_PASSWORD]]
 ##
 
 [[stack]]
+name = "monitoring_claudia"
+[stack.config]
+server = "claudia"
+poll_for_updates = true
+auto_update = true
+git_account = "n1eko"
+repo = "n1eko/homelab"
+run_directory = "stacks/claudia/monitoring"
+
+##
+
+[[stack]]
 name = "monitoring_oracle_1"
 [stack.config]
 server = "oracle-1"
@@ -239,6 +252,12 @@ auto_update = true
 git_account = "n1eko"
 repo = "n1eko/homelab"
 run_directory = "stacks/oracle-1/monitoring"
+config_files = [
+  { path = "prometheus.yml", services = ["prometheus"], requires = "Restart" },
+  { path = "blackbox.yml", services = ["blackbox-exporter"], requires = "Restart" },
+  { path = "rules/wallapop.yml", services = ["prometheus"], requires = "Restart" },
+  { path = "rules/homelab.yml", services = ["prometheus"], requires = "Restart" },
+]
 environment = """
 SCHASSIS_POSTGRES_PASSWORD=[[SCHASSIS_POSTGRES_PASSWORD]]
 QBITTORRENT_API_KEY=[[QBITTORRENT_API_KEY]]

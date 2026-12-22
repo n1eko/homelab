@@ -65,6 +65,8 @@
       "matchPackageNames": [
         "prom/node-exporter",
         "quay.io/prometheus/node-exporter",
+        "prom/blackbox-exporter",
+        "ghcr.io/google/cadvisor",
         "prometheuscommunity/smartctl-exporter",
         "prometheuscommunity/postgres-exporter",
         "danielqsj/kafka-exporter",

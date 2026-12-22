@@ -1,0 +1,186 @@
+global:
+  scrape_interval: 1m
+  evaluation_interval: 1m
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  - job_name: prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["prometheus:9090"]
+
+  - job_name: postgre-exporter
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  - job_name: node
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["100.82.54.76:9100"]
+
+  - job_name: oracle1
+    scrape_interval: 10s
+    basic_auth:
+      username: n1eko
+      password_file: /etc/prometheus/secrets/node-exporter-password
+    static_configs:
+      - targets: ["100.114.66.100:9100"]
+
+  - job_name: oracle2
+    scrape_interval: 10s
+    basic_auth:
+      username: n1eko
+      password_file: /etc/prometheus/secrets/node-exporter-password
+    static_configs:
+      - targets: ["100.106.222.107:9100"]
+
+  - job_name: claudia
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["100.64.218.30:9100"]
+
+  - job_name: smartctl
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["100.82.54.76:9633"]
+
+  - job_name: zfs
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["100.82.54.76:9134"]
+
+  - job_name: qbittorrent
+    static_configs:
+      - targets: ["qbittorrent-exporter:8090"]
+
+  - job_name: kafka
+    static_configs:
+      - targets: ["kafka-exporter:9308"]
+
+  - job_name: sql_schassis
+    static_configs:
+      - targets: ["sql_exporter:9237"]
+
+  - job_name: schassis
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["100.82.54.76:31202"]
+
+  - job_name: gcups
+    static_configs:
+      - targets: ["100.82.54.76:9199"]
+
+  - job_name: traefik
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["100.114.66.100:8082"]
+
+  - job_name: cadvisor
+    scrape_interval: 30s
+    static_configs:
+      - labels:
+          host: homelab
+        targets: ["100.82.54.76:8088"]
+      - labels:
+          host: oracle-1
+        targets: ["100.114.66.100:8088"]
+
+  - job_name: blackbox_http
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - labels:
+          group: public
+        targets:
+          - https://vault.n1eko.com/alive
+          - https://home.n1eko.com
+          - https://mealie.n1eko.com/api/app/about
+          - https://photos.n1eko.com/api/server/ping
+          - https://stream.n1eko.com/health
+          - https://streamr.n1eko.com/api/v1/settings/public
+      - labels:
+          group: on_demand
+        targets:
+          - https://race.n1eko.com
+      - labels:
+          group: internal
+        targets:
+          - http://100.64.218.30:8000
+          - http://100.114.66.100:8081/subjects
+          - http://100.82.54.76:8971
+          - http://100.82.54.76:8989/ping
+          - http://100.82.54.76:9696/ping
+          - http://100.82.54.76:7575
+          - http://100.82.54.76:31202/actuator/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  - job_name: blackbox_http_auth
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [http_auth]
+    static_configs:
+      - labels:
+          group: public
+        targets:
+          - https://monitoring.n1eko.com
+          - https://registry.n1eko.com
+          - https://classifieds-api-v2-schassis.n1eko.com
+      - labels:
+          group: internal
+        targets:
+          - http://100.82.54.76:51515
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  - job_name: blackbox_radarr
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [http_radarr]
+    static_configs:
+      - labels:
+          group: internal
+        targets:
+          - http://100.82.54.76:7878/ping
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  - job_name: blackbox_tcp
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - labels:
+          group: internal
+        targets:
+          - 100.114.66.100:1080
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115

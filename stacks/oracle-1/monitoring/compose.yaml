@@ -26,8 +26,9 @@ services:
     ports:
       - "100.114.66.100:9090:9090"
     volumes:
-      - /mnt/docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-      - /mnt/docker/prometheus/rules:/etc/prometheus/rules:ro
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rules:/etc/prometheus/rules:ro
+      - /mnt/docker/prometheus/node-exporter-password:/etc/prometheus/secrets/node-exporter-password:ro
       - /mnt/docker/prometheus/prometheus-data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -95,6 +96,42 @@ services:
     container_name: pdc-agent
     restart: unless-stopped
     command: -token ${GRAFANA_PDC_TOKEN} -cluster prod-eu-west-2 -gcloud-hosted-grafana-id 781424
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.30.0
+    container_name: blackbox-exporter
+    restart: unless-stopped
+    ports:
+      - "100.114.66.100:9115:9115"
+    volumes:
+      - ./blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    command:
+      - --config.file=/etc/blackbox_exporter/config.yml
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.61.1
+    container_name: cadvisor
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --disable_metrics=percpu,sched,tcp,udp,disk,diskIO,hugetlb,referenced_memory,cpu_topology,resctrl
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+    ports:
+      - "100.114.66.100:8088:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
     deploy:
       resources:
         limits:

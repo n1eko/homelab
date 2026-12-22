@@ -14,6 +14,19 @@ file is moved into place. On failure it logs `FAIL`, keeps the previous dump, an
 continues with the remaining sources. It exits with status 1 if any dump failed.
 A file in the next Kopia snapshot may therefore be from an earlier run.
 
+Both `dump.sh` and `kopia-metrics.sh` (every 15 minutes) write Prometheus textfile
+metrics atomically (`backup.prom` and `kopia.prom`) to `/var/lib/wallapop-metrics`,
+which `node-exporter` exposes to Prometheus:
+
+- `backup_dump_success`, `backup_dump_last_success_timestamp_seconds`,
+  `backup_dump_size_bytes`, `backup_dump_duration_seconds` (`target`)
+- `kopia_metrics_scrape_success`, `kopia_snapshot_last_end_timestamp_seconds`,
+  `kopia_snapshot_total_size_bytes`, `kopia_snapshot_error_count`,
+  `kopia_snapshot_count` (`source`)
+
+On a failed dump, `backup_dump_last_success_timestamp_seconds` keeps the previous
+successful timestamp.
+
 Run `sh tests/backup-dump.sh` from the repository root to test these cases without Docker or SSH.
 
 The remote scripts are installed on each Oracle host as `/usr/local/bin/backup-dump`, the forced
