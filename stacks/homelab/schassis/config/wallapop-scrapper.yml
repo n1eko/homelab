@@ -51,7 +51,7 @@ app:
           host: wallapop-exit-rpi
           port: 1080
           weight: 1
-          enabled: false
+          enabled: true
         - name: tablet-sim
           type: http
           host: wallapop-exit-tablet
