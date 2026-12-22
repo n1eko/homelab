@@ -37,3 +37,24 @@ app:
       url: jdbc:postgresql://schassis-db:5432/postgres
       username: n1eko
       password: ${SCHASSIS_POSTGRES_PASSWORD}
+  wallapop:
+    egress:
+      cooldown: 30m
+      max-failovers: 2
+      nodes:
+        - name: homelab
+          type: direct
+          weight: 1
+          enabled: true
+        - name: rpi-casa2
+          type: http
+          host: wallapop-exit-rpi
+          port: 1080
+          weight: 1
+          enabled: false
+        - name: tablet-sim
+          type: http
+          host: wallapop-exit-tablet
+          port: 1080
+          weight: 1
+          enabled: true

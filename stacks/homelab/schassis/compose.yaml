@@ -75,3 +75,51 @@ services:
       ofelia.job-run.wallapop-scrapper.network: "schassis_default"
       ofelia.job-run.wallapop-scrapper.volume: '["/etc/komodo/stacks/schassis/stacks/homelab/schassis/config/wallapop-scrapper.yml:/config/application.yml:ro", "/var/lib/wallapop-metrics:/tmp/wallapop-metrics:rw"]'
       ofelia.job-run.wallapop-scrapper.environment: "SCHASSIS_POSTGRES_PASSWORD=${SCHASSIS_POSTGRES_PASSWORD}"
+
+  # Option A: Tailscale exit-node HTTP proxy sidecars (userspace mode, fail-closed on exit-node loss).
+  # wallapop-exit-tablet is active; wallapop-exit-rpi stays under profiles: [disabled] until the RPi
+  # exit node is configured and WALLAPOP_EXIT_RPI_{TS_AUTHKEY,NODE} are added to komodo/main.toml.
+  # WALLAPOP_EXIT_*_NODE must be the exit node's Tailscale IP (tailscale up rejects hostnames on startup).
+  wallapop-exit-rpi:
+    image: tailscale/tailscale:stable
+    container_name: schassis-wallapop-exit-rpi
+    hostname: schassis-exit-rpi
+    restart: unless-stopped
+    profiles:
+      - disabled
+    environment:
+      TS_AUTHKEY: ${WALLAPOP_EXIT_RPI_TS_AUTHKEY}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_USERSPACE: "true"
+      TS_OUTBOUND_HTTP_PROXY_LISTEN: ":1080"
+      TS_EXTRA_ARGS: "--exit-node=${WALLAPOP_EXIT_RPI_NODE} --exit-node-allow-lan-access=false"
+    volumes:
+      - wallapop_exit_rpi_state:/var/lib/tailscale
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  wallapop-exit-tablet:
+    image: tailscale/tailscale:stable
+    container_name: schassis-wallapop-exit-tablet
+    hostname: schassis-exit-tablet
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${WALLAPOP_EXIT_TABLET_TS_AUTHKEY}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_USERSPACE: "true"
+      TS_OUTBOUND_HTTP_PROXY_LISTEN: ":1080"
+      TS_EXTRA_ARGS: "--exit-node=${WALLAPOP_EXIT_TABLET_NODE} --exit-node-allow-lan-access=false"
+    volumes:
+      - wallapop_exit_tablet_state:/var/lib/tailscale
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+volumes:
+  wallapop_exit_rpi_state:
+  wallapop_exit_tablet_state:

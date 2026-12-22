@@ -49,6 +49,29 @@ similarity:
     enabled: 'false'
 classifieds:
   excluded-dealers: autohero,flexicar,ocasionplus,integral motion,integralmotion
+  wallapop:
+    egress:
+      cooldown: 10m
+      connect-timeout: 5s
+      read-timeout: 15s
+      max-failovers: 2
+      nodes:
+        - name: homelab
+          type: direct
+          weight: 1
+          enabled: true
+        - name: rpi-casa2
+          type: http
+          host: wallapop-exit-rpi
+          port: 1080
+          weight: 1
+          enabled: false
+        - name: tablet-sim
+          type: http
+          host: wallapop-exit-tablet
+          port: 1080
+          weight: 1
+          enabled: true
   ingestion:
     seen-refresh: 6h
   moderation:
