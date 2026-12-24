@@ -1,6 +1,6 @@
 services:
   zomboid:
-    image: danixu86/project-zomboid-dedicated-server:latest-release@sha256:76642f401cddbcdefd061a3f03b9e4acefe2a7455c38dde74b48ab9c98000602
+    image: danixu86/project-zomboid-dedicated-server:latest-release@sha256:dd1bbc65e88a55815ac0ccb58081d9f6aaf62edd61e012178e36e09026c53190
     container_name: zomboid
     restart: unless-stopped
     deploy:
