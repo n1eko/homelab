@@ -62,7 +62,7 @@ services:
     ports:
       - "9134:9134"
   cadvisor:
-    image: ghcr.io/google/cadvisor:0.61.1
+    image: ghcr.io/google/cadvisor:v0.62.0
     container_name: cadvisor
     restart: unless-stopped
     privileged: true
