@@ -52,7 +52,21 @@ for suffix in ("%3fls", "/../other.txt", "%2f..%2fother.txt"):
 assert request(public, path.replace("test.txt", "other.txt"), password).status in (403, 404)
 assert request(public, "/movies/test.txt", password).status in (401, 403, 404)
 print("Share challenge, download, range and file isolation passed")
-for fields in ({"pw": ""}, {"exp": 0}, {"exp": 2881}, {"exp": -1}, {"vp": ["/movies/"]},
+for duration, protected in ((4320, True), (2880, False), (4320, False), (0, False),
+                            (1, False), (525600, False), (0, True)):
+    secret = secrets.token_urlsafe(18) if protected else ""
+    candidate = dict(share, k=secrets.token_urlsafe(18), pw=secret, exp=duration)
+    response = request(private, "/?share", owner, json.dumps(candidate).encode(),
+                       {"Content-Type": "text/plain", "Origin": private})
+    assert response.status == 201, response.status
+    target = "/s/" + candidate["k"] + "/test.txt"
+    if protected:
+        assert request(public, target).status == 401
+    download = request(public, target, secret)
+    assert download.status == 200 and download.read() == b"example", download.status
+    assert request(public, target.replace("test.txt", "other.txt"), secret).status in (401, 403, 404)
+print("Optional passwords and custom or unlimited lifetime passed")
+for fields in ({"exp": -1}, {"vp": ["/movies/"]},
                {"vp": ["/movies/test.txt", "/movies/other.txt"]}):
     invalid = dict(share, k=secrets.token_urlsafe(18))
     invalid.update(fields)
@@ -61,4 +75,4 @@ for fields in ({"pw": ""}, {"exp": 0}, {"exp": 2881}, {"exp": -1}, {"vp": ["/mov
     assert response.status == 201, response.status
     assert request(public, "/s/" + invalid["k"] + "/test.txt", password,
                    headers={"X-Forwarded-Uri": path}).status == 403
-print("Public policy rejected missing passwords, unlimited, long and folder shares")
+print("Public policy rejected expired, folder and multi-file shares")

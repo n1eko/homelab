@@ -10,8 +10,8 @@ def allowed(key):
     with closing(sqlite3.connect("file:/cfg/shares.db?mode=ro", uri=True, timeout=1)) as db:
         return db.execute("""
             SELECT 1 FROM sh
-            WHERE k = ? AND length(pw) > 0 AND st = 1 AND pr IN ('r', 'g', 'rg')
-              AND t1 > unixepoch() AND t1 - t0 BETWEEN 1 AND 172800
+            WHERE k = ? AND st = 1 AND pr IN ('r', 'g', 'rg')
+              AND (t1 = 0 OR t1 > unixepoch())
               AND (SELECT v FROM kv WHERE k = 'sver') = 2
         """, (key,)).fetchone() is not None
 
