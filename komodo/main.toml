@@ -146,6 +146,23 @@ run_directory = "stacks/homelab/home"
 ##
 
 [[stack]]
+name = "copyparty"
+[stack.config]
+server = "homelab"
+git_account = "n1eko"
+repo = "n1eko/homelab"
+run_directory = "stacks/homelab/copyparty"
+environment = """
+COPYPARTY_PASSWORD=[[COPYPARTY_PASSWORD]]
+"""
+config_files = [
+  { path = "policy.py", services = ["share-policy"], requires = "Restart" },
+  { path = "server.conf", services = ["copyparty"], requires = "Restart" },
+]
+
+##
+
+[[stack]]
 name = "ingress"
 [stack.config]
 server = "oracle-1"

@@ -1,5 +1,16 @@
 http:
   routers:
+    copyparty:
+      entryPoints: [websecure]
+      rule: >-
+        Host(`share.n1eko.com`) && (Method(`GET`) || Method(`HEAD`)) &&
+        PathRegexp(`^/s/[a-zA-Z0-9_-]+/[^/]+$`)
+      middlewares: [share-headers, share-policy]
+      observability:
+        accessLogs: false
+      service: copyparty
+      tls:
+        certResolver: letsencrypt
     http-to-https:
       entryPoints: [web]
       rule: "HostRegexp(`.+`)"
@@ -77,6 +88,18 @@ http:
         certResolver: letsencrypt
 
   middlewares:
+    share-policy:
+      forwardAuth:
+        address: "http://100.82.54.76:3925/"
+        trustForwardHeader: false
+        authRequestHeaders: [Accept]
+    share-headers:
+      headers:
+        contentTypeNosniff: true
+        referrerPolicy: no-referrer
+        customResponseHeaders:
+          Cache-Control: "private, no-store"
+          X-Robots-Tag: "noindex, nofollow"
     redirect-https:
       redirectScheme:
         scheme: https
@@ -94,6 +117,10 @@ http:
           Access-Control-Expose-Headers: "Content-Length,Content-Range"
 
   services:
+    copyparty:
+      loadBalancer:
+        servers:
+          - url: "http://100.82.54.76:3924"
     vault:
       loadBalancer:
         servers:
