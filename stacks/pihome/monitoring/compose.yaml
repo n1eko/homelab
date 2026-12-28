@@ -21,6 +21,30 @@ services:
       resources:
         limits:
           memory: 128M
+  nut-upsd:
+    image: instantlinux/nut-upsd:2.8.5-r1
+    container_name: nut-upsd
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3493:3493"
+    volumes:
+      - /dev/bus/usb:/dev/bus/usb
+    device_cgroup_rules:
+      - "c 189:* rmw"
+    environment:
+      TZ: Europe/Madrid
+      NAME: pihome
+      DRIVER: usbhid-ups
+      PORT: auto
+      VENDORID: "0463"
+      DESCRIPTION: Eaton 5E Gen2 700VA
+      API_USER: upsmon
+      API_PASSWORD: ${NUT_API_PASSWORD}
+      INSTCMDS: ALL
+    deploy:
+      resources:
+        limits:
+          memory: 64M
   pihome-metrics:
     image: python:3.12-alpine
     container_name: pihome-metrics
@@ -31,6 +55,11 @@ services:
     volumes:
       - ./collector.py:/app/collector.py:ro
       - pihome-metrics:/metrics
+    environment:
+      INTERVAL_SECONDS: "15"
+      NUT_HOST: 127.0.0.1
+      NUT_PORT: "3493"
+      NUT_UPS_NAME: pihome
     command:
       - python3
       - /app/collector.py

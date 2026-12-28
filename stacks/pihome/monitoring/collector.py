@@ -1,24 +1,47 @@
 #!/usr/bin/env python3
-"""Export Raspberry Pi firmware throttling flags and go2rtc stream metrics."""
+"""Export Raspberry Pi firmware throttling flags, go2rtc stream metrics, and NUT UPS metrics."""
 
 from __future__ import annotations
 
 import fcntl
 import json
+import math
 import os
+import re
 import signal
+import socket
 import struct
 import sys
 import time
 import urllib.request
 
 METRICS_FILE = os.environ.get("METRICS_FILE", "/metrics/pihome.prom")
-INTERVAL_SECONDS = int(os.environ.get("INTERVAL_SECONDS", "30"))
+INTERVAL_SECONDS = int(os.environ.get("INTERVAL_SECONDS", "15"))
 GO2RTC_URL = os.environ.get("GO2RTC_URL", "http://127.0.0.1:1984/api/streams")
+NUT_HOST = os.environ.get("NUT_HOST", "127.0.0.1")
+NUT_PORT = int(os.environ.get("NUT_PORT", "3493"))
+NUT_UPS_NAME = os.environ.get("NUT_UPS_NAME", "pihome")
 ONCE = os.environ.get("ONCE", "0") == "1"
 
 IOCTL_MBOX_PROPERTY = 0xC0086400
 TAG_GET_THROTTLED = 0x00030046
+NUT_VAR_RE = re.compile(r'^VAR\s+\S+\s+(\S+)\s+"((?:\\.|[^"\\])*)"$')
+NUT_UNESCAPE_RE = re.compile(r'\\(["\\])')
+
+_NUT_NUMERIC_METRICS = (
+    ("battery.charge", "pihome_ups_battery_charge_ratio", 0.01, "Battery charge ratio (0-1)."),
+    ("battery.runtime", "pihome_ups_battery_runtime_seconds", 1.0, "Estimated remaining battery runtime in seconds."),
+    ("battery.voltage", "pihome_ups_battery_voltage_volts", 1.0, "Current battery voltage in volts."),
+    ("battery.voltage.nominal", "pihome_ups_battery_voltage_nominal_volts", 1.0, "Nominal battery voltage in volts."),
+    ("input.voltage", "pihome_ups_input_voltage_volts", 1.0, "Current input mains voltage in volts."),
+    ("input.voltage.nominal", "pihome_ups_input_voltage_nominal_volts", 1.0, "Nominal input mains voltage in volts."),
+    ("input.frequency", "pihome_ups_input_frequency_hertz", 1.0, "Current input mains frequency in hertz."),
+    ("output.voltage", "pihome_ups_output_voltage_volts", 1.0, "Current output voltage in volts."),
+    ("ups.load", "pihome_ups_load_ratio", 0.01, "UPS output load ratio (0-1)."),
+    ("ups.realpower", "pihome_ups_realpower_watts", 1.0, "Current real output power in watts."),
+    ("ups.realpower.nominal", "pihome_ups_realpower_nominal_watts", 1.0, "Nominal real output power rating in watts."),
+    ("ups.power.nominal", "pihome_ups_power_nominal_va", 1.0, "Nominal apparent output power rating in VA."),
+)
 
 _running = True
 
@@ -55,6 +78,134 @@ def fetch_go2rtc_streams() -> dict | None:
     except Exception as exc:
         print(f"warning: failed to query go2rtc ({GO2RTC_URL}): {exc}", file=sys.stderr)
         return None
+
+
+def fetch_nut_vars(
+    host: str | None = None,
+    port: int | None = None,
+    ups_name: str | None = None,
+    timeout: float = 5.0,
+) -> dict[str, str] | None:
+    target_host = NUT_HOST if host is None else host
+    target_port = NUT_PORT if port is None else port
+    target_ups = NUT_UPS_NAME if ups_name is None else ups_name
+    try:
+        with socket.create_connection((target_host, target_port), timeout=timeout) as sock:
+            sock.settimeout(timeout)
+            sock.sendall(f"LIST VAR {target_ups}\n".encode("ascii"))
+            values: dict[str, str] = {}
+            saw_end = False
+            with sock.makefile("r", encoding="utf-8", errors="replace") as reader:
+                for raw_line in reader:
+                    line = raw_line.strip()
+                    if not line:
+                        continue
+                    if line.startswith("ERR "):
+                        print(
+                            f"warning: NUT error for {target_ups} ({target_host}:{target_port}): {line}",
+                            file=sys.stderr,
+                        )
+                        return None
+                    if line.startswith("END LIST VAR"):
+                        saw_end = True
+                        break
+                    match = NUT_VAR_RE.match(line)
+                    if match:
+                        key = match.group(1)
+                        value = NUT_UNESCAPE_RE.sub(r"\1", match.group(2))
+                        values[key] = value
+                try:
+                    sock.sendall(b"LOGOUT\n")
+                    reader.readline()
+                except OSError:
+                    pass
+            if not saw_end or not values.get("ups.status", "").strip():
+                return None
+            return values
+    except (OSError, TimeoutError) as exc:
+        print(
+            f"warning: failed to query NUT ({target_host}:{target_port}/{target_ups}): {exc}",
+            file=sys.stderr,
+        )
+        return None
+
+
+def render_nut_metrics(nut_vars: dict[str, str] | None) -> list[str]:
+    lines = [
+        "# HELP pihome_ups_up Whether the NUT UPS daemon returned valid status (1=up, 0=down).",
+        "# TYPE pihome_ups_up gauge",
+        f"pihome_ups_up {1 if nut_vars is not None else 0}",
+    ]
+    if nut_vars is None:
+        return lines
+
+    tokens = set(nut_vars.get("ups.status", "").split())
+    lines.extend(
+        [
+            "# HELP pihome_ups_online Whether the UPS is running on mains power (1=yes, 0=no).",
+            "# TYPE pihome_ups_online gauge",
+            f"pihome_ups_online {1 if 'OL' in tokens else 0}",
+            "# HELP pihome_ups_on_battery Whether the UPS is running on battery (1=yes, 0=no).",
+            "# TYPE pihome_ups_on_battery gauge",
+            f"pihome_ups_on_battery {1 if 'OB' in tokens else 0}",
+            "# HELP pihome_ups_battery_low Whether the UPS reports low battery (1=yes, 0=no).",
+            "# TYPE pihome_ups_battery_low gauge",
+            f"pihome_ups_battery_low {1 if 'LB' in tokens else 0}",
+            "# HELP pihome_ups_charging Whether the UPS battery is charging (1=yes, 0=no).",
+            "# TYPE pihome_ups_charging gauge",
+            f"pihome_ups_charging {1 if 'CHRG' in tokens else 0}",
+            "# HELP pihome_ups_avr_active Whether the UPS AVR boost or trim is active (1=yes, 0=no).",
+            "# TYPE pihome_ups_avr_active gauge",
+            f"pihome_ups_avr_active {1 if ('BOOST' in tokens or 'TRIM' in tokens) else 0}",
+            "# HELP pihome_ups_replace_battery Whether the UPS requests battery replacement (1=yes, 0=no).",
+            "# TYPE pihome_ups_replace_battery gauge",
+            f"pihome_ups_replace_battery {1 if 'RB' in tokens else 0}",
+            "# HELP pihome_ups_overload Whether the UPS reports overload (1=yes, 0=no).",
+            "# TYPE pihome_ups_overload gauge",
+            f"pihome_ups_overload {1 if 'OVER' in tokens else 0}",
+        ]
+    )
+
+    for key, metric_name, scale, help_text in _NUT_NUMERIC_METRICS:
+        raw = nut_vars.get(key)
+        if raw is None:
+            continue
+        try:
+            value = float(raw) * scale
+        except ValueError:
+            continue
+        if not math.isfinite(value):
+            continue
+        lines.extend(
+            [
+                f"# HELP {metric_name} {help_text}",
+                f"# TYPE {metric_name} gauge",
+                f"{metric_name} {value}",
+            ]
+        )
+
+    beeper_status = nut_vars.get("ups.beeper.status")
+    if beeper_status is not None:
+        lines.extend(
+            [
+                "# HELP pihome_ups_beeper_enabled Whether the UPS audible beeper is enabled (1=yes, 0=no).",
+                "# TYPE pihome_ups_beeper_enabled gauge",
+                f"pihome_ups_beeper_enabled {1 if beeper_status.strip().lower() == 'enabled' else 0}",
+            ]
+        )
+
+    if "ups.mfr" in nut_vars or "ups.model" in nut_vars:
+        mfr = escape_label(nut_vars.get("ups.mfr", ""))
+        model = escape_label(nut_vars.get("ups.model", ""))
+        lines.extend(
+            [
+                "# HELP pihome_ups_info Static UPS manufacturer and model information.",
+                "# TYPE pihome_ups_info gauge",
+                f'pihome_ups_info{{manufacturer="{mfr}",model="{model}"}} 1',
+            ]
+        )
+
+    return lines
 
 
 def collect() -> str:
@@ -143,6 +294,8 @@ def collect() -> str:
                     *tx_lines,
                 ]
             )
+
+    lines.extend(render_nut_metrics(fetch_nut_vars()))
 
     return "\n".join(lines) + "\n"
 

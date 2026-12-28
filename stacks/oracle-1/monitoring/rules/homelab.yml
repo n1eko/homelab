@@ -114,3 +114,29 @@ groups:
           severity: critical
         annotations:
           summary: 'go2rtc API on Raspberry Pi pihome is down.'
+      - alert: PihomeUpsDown
+        expr: pihome_ups_up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'NUT UPS telemetry on Raspberry Pi pihome is unavailable.'
+      - alert: PihomeUpsUtilityFail
+        expr: pihome_ups_on_battery == 1
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Raspberry Pi pihome UPS is running on battery (utility power failure).'
+      - alert: PihomeUpsBatteryLow
+        expr: pihome_ups_battery_low == 1 or pihome_ups_battery_charge_ratio < 0.3
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Raspberry Pi pihome UPS battery is low.'
+      - alert: PihomeUnexpectedReboot
+        expr: changes(node_boot_time_seconds{job="pihome"}[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Raspberry Pi pihome rebooted unexpectedly.'

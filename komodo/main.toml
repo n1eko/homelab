@@ -315,6 +315,9 @@ run_directory = "stacks/pihome/monitoring"
 config_files = [
   { path = "collector.py", services = ["pihome-metrics"], requires = "Restart" },
 ]
+environment = """
+NUT_API_PASSWORD=[[PIHOME_NUT_API_PASSWORD]]
+"""
 
 ##
 
