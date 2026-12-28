@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections import deque
 import fcntl
 import json
 import math
@@ -17,6 +18,9 @@ import urllib.request
 
 METRICS_FILE = os.environ.get("METRICS_FILE", "/metrics/pihome.prom")
 INTERVAL_SECONDS = int(os.environ.get("INTERVAL_SECONDS", "15"))
+NUT_POLL_INTERVAL_SECONDS = float(os.environ.get("NUT_POLL_INTERVAL_SECONDS", "1"))
+WRITE_INTERVAL_SECONDS = float(os.environ.get("WRITE_INTERVAL_SECONDS", "5"))
+VOLTAGE_WINDOW_SECONDS = float(os.environ.get("VOLTAGE_WINDOW_SECONDS", "20"))
 GO2RTC_URL = os.environ.get("GO2RTC_URL", "http://127.0.0.1:1984/api/streams")
 NUT_HOST = os.environ.get("NUT_HOST", "127.0.0.1")
 NUT_PORT = int(os.environ.get("NUT_PORT", "3493"))
@@ -130,13 +134,127 @@ def fetch_nut_vars(
         return None
 
 
-def render_nut_metrics(nut_vars: dict[str, str] | None) -> list[str]:
+class UpsTracker:
+    """Track monotonic UPS outage/AVR counters and rolling input voltage bounds."""
+
+    def __init__(self, voltage_window_seconds: float | None = None) -> None:
+        self.voltage_window_seconds = (
+            VOLTAGE_WINDOW_SECONDS if voltage_window_seconds is None else voltage_window_seconds
+        )
+        self.utility_fail_events_total = 0
+        self.on_battery_seconds_total = 0.0
+        self.avr_events_total = 0
+        self.last_utility_fail_ts = 0.0
+        self._prev_on_battery = False
+        self._prev_avr_active = False
+        self._prev_battery_low = False
+        self._prev_up: bool | None = None
+        self._last_mono: float | None = None
+        self._voltage_samples: deque[tuple[float, float]] = deque()
+
+    def observe(
+        self,
+        nut_vars: dict[str, str] | None,
+        *,
+        now_mono: float | None = None,
+        now_wall: float | None = None,
+    ) -> bool:
+        mono = time.monotonic() if now_mono is None else now_mono
+        wall = time.time() if now_wall is None else now_wall
+        dt = 0.0 if self._last_mono is None else min(max(mono - self._last_mono, 0.0), 10.0)
+
+        cutoff = mono - self.voltage_window_seconds
+        while self._voltage_samples and self._voltage_samples[0][0] < cutoff:
+            self._voltage_samples.popleft()
+
+        if nut_vars is None:
+            changed = self._prev_up is not False
+            self._prev_up = False
+            self._prev_on_battery = False
+            self._prev_avr_active = False
+            self._prev_battery_low = False
+            self._last_mono = mono
+            return changed
+
+        tokens = set(nut_vars.get("ups.status", "").split())
+        on_battery = "OB" in tokens
+        avr_active = "BOOST" in tokens or "TRIM" in tokens
+        battery_low = "LB" in tokens
+
+        if on_battery:
+            if not self._prev_on_battery:
+                self.utility_fail_events_total += 1
+            self.on_battery_seconds_total += dt
+            self.last_utility_fail_ts = wall
+
+        if avr_active and not self._prev_avr_active:
+            self.avr_events_total += 1
+
+        raw_voltage = nut_vars.get("input.voltage")
+        if raw_voltage is not None:
+            try:
+                voltage = float(raw_voltage)
+            except ValueError:
+                voltage = math.nan
+            if math.isfinite(voltage):
+                self._voltage_samples.append((mono, voltage))
+
+        changed = (
+            (self._prev_up is not True)
+            or (on_battery != self._prev_on_battery)
+            or (avr_active != self._prev_avr_active)
+            or (battery_low != self._prev_battery_low)
+        )
+        self._prev_up = True
+        self._prev_on_battery = on_battery
+        self._prev_avr_active = avr_active
+        self._prev_battery_low = battery_low
+        self._last_mono = mono
+        return changed
+
+    def render_extra_metrics(self) -> list[str]:
+        last_ts = int(self.last_utility_fail_ts) if self.last_utility_fail_ts > 0 else 0
+        lines = [
+            "# HELP pihome_ups_utility_fail_events_total Total utility power failure transitions detected (OL to OB).",
+            "# TYPE pihome_ups_utility_fail_events_total counter",
+            f"pihome_ups_utility_fail_events_total {self.utility_fail_events_total}",
+            "# HELP pihome_ups_on_battery_seconds_total Total accumulated seconds spent running on battery.",
+            "# TYPE pihome_ups_on_battery_seconds_total counter",
+            f"pihome_ups_on_battery_seconds_total {round(self.on_battery_seconds_total, 3)}",
+            "# HELP pihome_ups_avr_events_total Total AVR boost/trim activation transitions detected.",
+            "# TYPE pihome_ups_avr_events_total counter",
+            f"pihome_ups_avr_events_total {self.avr_events_total}",
+            "# HELP pihome_ups_last_utility_fail_timestamp_seconds Unix timestamp of the latest utility failure observation (0 if none).",
+            "# TYPE pihome_ups_last_utility_fail_timestamp_seconds gauge",
+            f"pihome_ups_last_utility_fail_timestamp_seconds {last_ts}",
+        ]
+        if self._voltage_samples:
+            volts = [v for _, v in self._voltage_samples]
+            lines.extend(
+                [
+                    "# HELP pihome_ups_input_voltage_min_volts Minimum input mains voltage seen in the rolling window.",
+                    "# TYPE pihome_ups_input_voltage_min_volts gauge",
+                    f"pihome_ups_input_voltage_min_volts {min(volts)}",
+                    "# HELP pihome_ups_input_voltage_max_volts Maximum input mains voltage seen in the rolling window.",
+                    "# TYPE pihome_ups_input_voltage_max_volts gauge",
+                    f"pihome_ups_input_voltage_max_volts {max(volts)}",
+                ]
+            )
+        return lines
+
+
+def render_nut_metrics(
+    nut_vars: dict[str, str] | None,
+    tracker: UpsTracker | None = None,
+) -> list[str]:
     lines = [
         "# HELP pihome_ups_up Whether the NUT UPS daemon returned valid status (1=up, 0=down).",
         "# TYPE pihome_ups_up gauge",
         f"pihome_ups_up {1 if nut_vars is not None else 0}",
     ]
     if nut_vars is None:
+        if tracker is not None:
+            lines.extend(tracker.render_extra_metrics())
         return lines
 
     tokens = set(nut_vars.get("ups.status", "").split())
@@ -205,13 +323,20 @@ def render_nut_metrics(nut_vars: dict[str, str] | None) -> list[str]:
             ]
         )
 
+    if tracker is not None:
+        lines.extend(tracker.render_extra_metrics())
+
     return lines
 
 
-def collect() -> str:
+def render_metrics(
+    flags: int | None,
+    streams: dict | None,
+    nut_vars: dict[str, str] | None,
+    tracker: UpsTracker | None = None,
+) -> str:
     lines: list[str] = []
 
-    flags = read_throttled_flags()
     if flags is not None:
         lines.extend(
             [
@@ -295,9 +420,18 @@ def collect() -> str:
                 ]
             )
 
-    lines.extend(render_nut_metrics(fetch_nut_vars()))
+    lines.extend(render_nut_metrics(nut_vars, tracker=tracker))
 
     return "\n".join(lines) + "\n"
+
+
+def collect(tracker: UpsTracker | None = None) -> str:
+    flags = read_throttled_flags()
+    streams = fetch_go2rtc_streams()
+    nut_vars = fetch_nut_vars()
+    if tracker is not None:
+        tracker.observe(nut_vars)
+    return render_metrics(flags, streams, nut_vars, tracker=tracker)
 
 
 def write_metrics(content: str) -> None:
@@ -313,14 +447,40 @@ def write_metrics(content: str) -> None:
 def main() -> None:
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
+    tracker = UpsTracker()
+    if ONCE:
+        write_metrics(collect(tracker=tracker))
+        return
+
+    slow_interval = max(float(INTERVAL_SECONDS), 1.0)
+    poll_interval = max(NUT_POLL_INTERVAL_SECONDS, 0.1)
+    write_interval = max(WRITE_INTERVAL_SECONDS, poll_interval)
+    last_slow: float | None = None
+    last_write: float | None = None
+    flags: int | None = None
+    streams: dict | None = None
+
     while _running:
-        write_metrics(collect())
-        if ONCE:
-            return
-        for _ in range(max(INTERVAL_SECONDS, 1)):
-            if not _running:
-                return
-            time.sleep(1)
+        now_mono = time.monotonic()
+        slow_refreshed = last_slow is None or (now_mono - last_slow) >= slow_interval
+        if slow_refreshed:
+            flags = read_throttled_flags()
+            streams = fetch_go2rtc_streams()
+            last_slow = now_mono
+
+        nut_vars = fetch_nut_vars()
+        changed = tracker.observe(nut_vars, now_mono=time.monotonic(), now_wall=time.time())
+
+        if changed or slow_refreshed or last_write is None or (now_mono - last_write) >= write_interval:
+            write_metrics(render_metrics(flags, streams, nut_vars, tracker=tracker))
+            last_write = now_mono
+
+        elapsed = time.monotonic() - now_mono
+        remaining = max(poll_interval - elapsed, 0.0)
+        while _running and remaining > 0:
+            step = min(remaining, 0.2)
+            time.sleep(step)
+            remaining -= step
 
 
 if __name__ == "__main__":

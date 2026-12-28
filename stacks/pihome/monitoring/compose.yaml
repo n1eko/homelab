@@ -9,7 +9,7 @@ services:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
-      - pihome-metrics:/metrics:ro
+      - pihome-metrics-ram:/metrics:ro
     command:
       - '--path.procfs=/host/proc'
       - '--path.rootfs=/rootfs'
@@ -38,6 +38,7 @@ services:
       PORT: auto
       VENDORID: "0463"
       DESCRIPTION: Eaton 5E Gen2 700VA
+      POLLINTERVAL: "1"
       API_USER: upsmon
       API_PASSWORD: ${NUT_API_PASSWORD}
       INSTCMDS: ALL
@@ -54,9 +55,11 @@ services:
       - /dev/vcio:/dev/vcio
     volumes:
       - ./collector.py:/app/collector.py:ro
-      - pihome-metrics:/metrics
+      - pihome-metrics-ram:/metrics
     environment:
       INTERVAL_SECONDS: "15"
+      NUT_POLL_INTERVAL_SECONDS: "1"
+      WRITE_INTERVAL_SECONDS: "5"
       NUT_HOST: 127.0.0.1
       NUT_PORT: "3493"
       NUT_UPS_NAME: pihome
@@ -69,4 +72,9 @@ services:
           memory: 64M
 
 volumes:
-  pihome-metrics:
+  pihome-metrics-ram:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=8m,mode=0755

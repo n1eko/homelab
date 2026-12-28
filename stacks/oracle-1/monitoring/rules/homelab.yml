@@ -122,11 +122,11 @@ groups:
         annotations:
           summary: 'NUT UPS telemetry on Raspberry Pi pihome is unavailable.'
       - alert: PihomeUpsUtilityFail
-        expr: pihome_ups_on_battery == 1
+        expr: pihome_ups_on_battery == 1 or increase(pihome_ups_utility_fail_events_total[5m]) > 0
         labels:
           severity: warning
         annotations:
-          summary: 'Raspberry Pi pihome UPS is running on battery (utility power failure).'
+          summary: 'Raspberry Pi pihome UPS detected a utility power failure or micro-outage.'
       - alert: PihomeUpsBatteryLow
         expr: pihome_ups_battery_low == 1 or pihome_ups_battery_charge_ratio < 0.3
         for: 1m

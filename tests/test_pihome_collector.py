@@ -200,6 +200,84 @@ class TestPihomeCollector(unittest.TestCase):
         self.assertNotIn("pihome_ups_on_battery", output)
         self.assertIn("go2rtc_up 1", output)
 
+    def test_tracker_initial_state_no_outages(self):
+        tracker = self.collector.UpsTracker()
+        output = "\n".join(self.collector.render_nut_metrics({"ups.status": "OL"}, tracker=tracker))
+        self.assertIn("pihome_ups_utility_fail_events_total 0", output)
+        self.assertIn("pihome_ups_on_battery_seconds_total 0.0", output)
+        self.assertIn("pihome_ups_avr_events_total 0", output)
+        self.assertIn("pihome_ups_last_utility_fail_timestamp_seconds 0", output)
+
+    def test_tracker_detects_micro_cuts_and_duration(self):
+        tracker = self.collector.UpsTracker()
+        self.assertTrue(
+            tracker.observe({"ups.status": "OL"}, now_mono=100.0, now_wall=1700000100.0)
+        )
+        self.assertTrue(
+            tracker.observe({"ups.status": "OB"}, now_mono=101.0, now_wall=1700000101.0)
+        )
+        self.assertFalse(
+            tracker.observe({"ups.status": "OB"}, now_mono=102.0, now_wall=1700000102.0)
+        )
+        self.assertTrue(
+            tracker.observe({"ups.status": "OL"}, now_mono=103.0, now_wall=1700000103.0)
+        )
+
+        output = "\n".join(self.collector.render_nut_metrics({"ups.status": "OL"}, tracker=tracker))
+        self.assertIn("pihome_ups_utility_fail_events_total 1", output)
+        self.assertIn("pihome_ups_on_battery_seconds_total 2.0", output)
+        self.assertIn("pihome_ups_last_utility_fail_timestamp_seconds 1700000102", output)
+        self.assertIn("pihome_ups_on_battery 0", output)
+
+        self.assertTrue(
+            tracker.observe({"ups.status": "OB"}, now_mono=110.0, now_wall=1700000110.0)
+        )
+        self.assertTrue(
+            tracker.observe({"ups.status": "OL"}, now_mono=111.0, now_wall=1700000111.0)
+        )
+        output = "\n".join(self.collector.render_nut_metrics({"ups.status": "OL"}, tracker=tracker))
+        self.assertIn("pihome_ups_utility_fail_events_total 2", output)
+
+    def test_tracker_counts_avr_events(self):
+        tracker = self.collector.UpsTracker()
+        tracker.observe({"ups.status": "OL"}, now_mono=100.0, now_wall=1700000100.0)
+        tracker.observe({"ups.status": "OL BOOST"}, now_mono=101.0, now_wall=1700000101.0)
+        tracker.observe({"ups.status": "OL BOOST"}, now_mono=102.0, now_wall=1700000102.0)
+        tracker.observe({"ups.status": "OL"}, now_mono=103.0, now_wall=1700000103.0)
+        tracker.observe({"ups.status": "OL TRIM"}, now_mono=104.0, now_wall=1700000104.0)
+        tracker.observe({"ups.status": "OL"}, now_mono=105.0, now_wall=1700000105.0)
+        output = "\n".join(self.collector.render_nut_metrics({"ups.status": "OL"}, tracker=tracker))
+        self.assertIn("pihome_ups_avr_events_total 2", output)
+
+    def test_tracker_rolling_voltage_window(self):
+        tracker = self.collector.UpsTracker(voltage_window_seconds=20.0)
+        tracker.observe({"ups.status": "OL", "input.voltage": "215.0"}, now_mono=100.0, now_wall=1700000100.0)
+        tracker.observe({"ups.status": "OL", "input.voltage": "182.0"}, now_mono=101.0, now_wall=1700000101.0)
+        tracker.observe({"ups.status": "OL", "input.voltage": "216.0"}, now_mono=105.0, now_wall=1700000105.0)
+        output = "\n".join(self.collector.render_nut_metrics({"ups.status": "OL"}, tracker=tracker))
+        self.assertIn("pihome_ups_input_voltage_min_volts 182.0", output)
+        self.assertIn("pihome_ups_input_voltage_max_volts 216.0", output)
+
+        tracker.observe({"ups.status": "OL", "input.voltage": "215.0"}, now_mono=125.0, now_wall=1700000125.0)
+        output = "\n".join(self.collector.render_nut_metrics({"ups.status": "OL"}, tracker=tracker))
+        self.assertIn("pihome_ups_input_voltage_min_volts 215.0", output)
+
+    def test_tracker_disconnect_preserves_counters(self):
+        tracker = self.collector.UpsTracker()
+        tracker.observe({"ups.status": "OL"}, now_mono=100.0, now_wall=1700000100.0)
+        tracker.observe({"ups.status": "OB"}, now_mono=101.0, now_wall=1700000101.0)
+        tracker.observe({"ups.status": "OL"}, now_mono=102.0, now_wall=1700000102.0)
+
+        self.assertTrue(tracker.observe(None, now_mono=103.0, now_wall=1700000103.0))
+        down_output = "\n".join(self.collector.render_nut_metrics(None, tracker=tracker))
+        self.assertIn("pihome_ups_up 0", down_output)
+        self.assertIn("pihome_ups_utility_fail_events_total 1", down_output)
+
+        self.assertTrue(tracker.observe({"ups.status": "OL"}, now_mono=104.0, now_wall=1700000104.0))
+        up_output = "\n".join(self.collector.render_nut_metrics({"ups.status": "OL"}, tracker=tracker))
+        self.assertIn("pihome_ups_up 1", up_output)
+        self.assertIn("pihome_ups_utility_fail_events_total 1", up_output)
+
 
 if __name__ == "__main__":
     unittest.main()
