@@ -91,7 +91,7 @@ scrape_configs:
         targets: ["100.82.54.76:8088"]
       - labels:
           host: oracle-1
-        targets: ["100.114.66.100:8088"]
+        targets: ["cadvisor:8080"]
 
   - job_name: blackbox_http
     scrape_interval: 30s
