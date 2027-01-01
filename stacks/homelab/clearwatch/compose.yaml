@@ -1,0 +1,92 @@
+x-backend: &backend
+  image: clearwatch-backend:latest
+  pull_policy: never
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  deploy:
+    resources:
+      limits:
+        memory: 256M
+
+services:
+  db:
+    image: timescale/timescaledb:2.32.3-pg17
+    container_name: clearwatch-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: clearwatch
+      POSTGRES_DB: clearwatch
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      TS_TUNE_MEMORY: 1GB
+      TS_TUNE_NUM_CPUS: "2"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U clearwatch
+      interval: 5s
+      retries: 40
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  migrate:
+    image: clearwatch-migrate:latest
+    pull_policy: never
+    container_name: clearwatch-migrate
+    environment:
+      DATABASE_URL: postgres://clearwatch:${DB_PASSWORD}@db:5432/clearwatch?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    container_name: clearwatch-api
+    environment:
+      DATABASE_URL: postgres://clearwatch:${DB_PASSWORD}@db:5432/clearwatch
+    ports:
+      - "100.82.54.76:8091:8000"
+    volumes:
+      - firmware:/firmware
+
+  worker:
+    <<: *backend
+    container_name: clearwatch-worker
+    command: python -m clearwatch.worker
+    environment:
+      DATABASE_URL: postgres://clearwatch:${DB_PASSWORD}@db:5432/clearwatch
+
+  ha-bridge:
+    <<: *backend
+    container_name: clearwatch-ha-bridge
+    command: python -m clearwatch.ha_bridge
+    environment:
+      HA_URL: http://100.82.54.76:8123
+      HA_TOKEN: ${HA_TOKEN:?}
+      API_URL: http://api:8000
+      BRIDGE_CONFIG: /data/devices.json
+      BRIDGE_DB: /data/queue.db
+    volumes:
+      - bridge:/data
+
+  web:
+    image: clearwatch-web:latest
+    pull_policy: never
+    container_name: clearwatch-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "100.82.54.76:8090:80"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+volumes:
+  db:
+  bridge:
+  firmware:

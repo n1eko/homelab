@@ -89,6 +89,7 @@
       "matchPackageNames": [
         "postgres",
         "docker.io/library/postgres",
+        "timescale/timescaledb",
         "mongo",
         "redis",
         "docker.io/library/redis",

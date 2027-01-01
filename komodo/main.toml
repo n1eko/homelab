@@ -96,6 +96,21 @@ ADMIN_USERS=[[BUDGET_ADMIN_USERS]]
 ##
 
 [[stack]]
+name = "clearwatch"
+[stack.config]
+server = "homelab"
+auto_pull = false
+git_account = "n1eko"
+repo = "n1eko/homelab"
+run_directory = "stacks/homelab/clearwatch"
+environment = """
+DB_PASSWORD=[[CLEARWATCH_DB_PASSWORD]]
+HA_TOKEN=[[CLEARWATCH_HA_TOKEN]]
+"""
+
+##
+
+[[stack]]
 name = "ddns"
 [stack.config]
 server = "homelab"
@@ -496,6 +511,45 @@ build_args = """
 ##
 
 [[build]]
+name = "clearwatch-backend"
+[build.config]
+builder = "local"
+image_name = "clearwatch-backend"
+git_account = "n1eko"
+repo = "n1eko/clearwatch"
+branch = "master"
+build_path = "backend"
+dockerfile_path = "Dockerfile"
+
+##
+
+[[build]]
+name = "clearwatch-migrate"
+[build.config]
+builder = "local"
+image_name = "clearwatch-migrate"
+git_account = "n1eko"
+repo = "n1eko/clearwatch"
+branch = "master"
+build_path = "backend/migrations"
+dockerfile_path = "Dockerfile"
+
+##
+
+[[build]]
+name = "clearwatch-web"
+[build.config]
+builder = "local"
+image_name = "clearwatch-web"
+git_account = "n1eko"
+repo = "n1eko/clearwatch"
+branch = "master"
+build_path = "frontend"
+dockerfile_path = "Dockerfile"
+
+##
+
+[[build]]
 name = "licenses-api"
 [build.config]
 builder = "claudia"
@@ -591,6 +645,28 @@ name = "Deploy changed stacks"
 enabled = true
 executions = [
   { execution.type = "BatchDeployStackIfChanged", execution.params.pattern = "*", enabled = true }
+]
+
+##
+
+[[procedure]]
+name = "Deploy clearwatch"
+description = "Builds the clearwatch images from its private repo and redeploys the stack. Run by hand."
+
+[[procedure.config.stage]]
+name = "Build images"
+enabled = true
+executions = [
+  { execution.type = "RunBuild", execution.params.build = "clearwatch-backend", enabled = true },
+  { execution.type = "RunBuild", execution.params.build = "clearwatch-migrate", enabled = true },
+  { execution.type = "RunBuild", execution.params.build = "clearwatch-web", enabled = true }
+]
+
+[[procedure.config.stage]]
+name = "Deploy stack"
+enabled = true
+executions = [
+  { execution.type = "DeployStack", execution.params.stack = "clearwatch", enabled = true }
 ]
 
 ##
