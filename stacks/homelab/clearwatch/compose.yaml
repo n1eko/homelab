@@ -46,6 +46,7 @@ services:
     <<: *backend
     container_name: clearwatch-api
     environment:
+      COOKIE_SECURE: "1"
       DATABASE_URL: postgres://clearwatch:${DB_PASSWORD}@db:5432/clearwatch
     ports:
       - "100.82.54.76:8091:8000"

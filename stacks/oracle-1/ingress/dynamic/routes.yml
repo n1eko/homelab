@@ -11,6 +11,20 @@ http:
       service: copyparty
       tls:
         certResolver: letsencrypt
+    clearwatch:
+      entryPoints: [websecure]
+      rule: "Host(`clearwatch.n1eko.com`)"
+      middlewares: [clearwatch-headers]
+      service: clearwatch
+      tls:
+        certResolver: letsencrypt
+    clearwatch-login:
+      entryPoints: [websecure]
+      rule: "Host(`clearwatch.n1eko.com`) && Path(`/api/v1/panel/login`)"
+      middlewares: [clearwatch-login-limit, clearwatch-headers]
+      service: clearwatch
+      tls:
+        certResolver: letsencrypt
     http-to-https:
       entryPoints: [web]
       rule: "HostRegexp(`.+`)"
@@ -88,6 +102,16 @@ http:
         certResolver: letsencrypt
 
   middlewares:
+    clearwatch-headers:
+      headers:
+        stsSeconds: 31536000
+        customResponseHeaders:
+          X-Robots-Tag: "noindex, nofollow"
+    clearwatch-login-limit:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 10
     share-policy:
       forwardAuth:
         address: "http://100.82.54.76:3925/"
@@ -117,6 +141,10 @@ http:
           Access-Control-Expose-Headers: "Content-Length,Content-Range"
 
   services:
+    clearwatch:
+      loadBalancer:
+        servers:
+          - url: "http://100.82.54.76:8090"
     copyparty:
       loadBalancer:
         servers:
